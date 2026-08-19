@@ -42,7 +42,9 @@ export function createArangodbAdapter(): GraphAdapter {
       if (!(await db.collection('knows').exists())) await db.createEdgeCollection('knows');
     },
 
-    async disconnect() {},
+    async disconnect() {
+      db?.close();
+    },
 
     async wipe() {
       await database().collection('persons').truncate();
@@ -66,8 +68,15 @@ export function createArangodbAdapter(): GraphAdapter {
     },
 
     async traverse(startId: string, hops: 1 | 2 | 3) {
+      // uniqueVertices: 'global' matches the Cypher adapters' count(DISTINCT
+      // reached) — without it AQL's default (uniqueVertices: 'none') counts
+      // every path visit, overcounting whenever a vertex is reachable via more
+      // than one path within the hop bound. bfs: true is required alongside
+      // uniqueVertices: 'global' (AQL's own restriction: global vertex
+      // uniqueness needs breadth-first order to produce correct results).
       const cursor = await database().query(aql`
         FOR v IN 1..${hops} OUTBOUND ${`persons/${startId}`} knows
+          OPTIONS { uniqueVertices: 'global', bfs: true }
           COLLECT WITH COUNT INTO c
           RETURN c
       `);
@@ -100,7 +109,12 @@ export function createArangodbAdapter(): GraphAdapter {
     },
 
     async mixedRead() {
-      const cursor = await database().query(aql`FOR p IN persons LIMIT 1 RETURN p`);
+      // Matches the Cypher trio's "randomized single-row read over up to
+      // ~1000 rows" intent (SKIP toInteger(rand()*1000) LIMIT 1): AQL's
+      // LIMIT clause accepts a bind-parameter offset (`LIMIT offset, count`),
+      // so we compute a random offset client-side and use it the same way.
+      const skip = Math.floor(Math.random() * 1000);
+      const cursor = await database().query(aql`FOR p IN persons LIMIT ${skip}, 1 RETURN p`);
       await cursor.all();
     },
 

@@ -41,6 +41,9 @@ export function createTigergraphAdapter(): GraphAdapter {
         headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ graph: GRAPH_NAME }),
       });
+      if (!response.ok) {
+        throw new Error(`TigerGraph token request failed (${response.status}) — check TIGERGRAPH_USER/TIGERGRAPH_PASSWORD`);
+      }
       const body = await response.json();
       token = body.token;
     },
@@ -104,7 +107,16 @@ export function createTigergraphAdapter(): GraphAdapter {
     },
 
     async mixedRead() {
-      await restpp(`/graph/${GRAPH_NAME}/vertices/Person?limit=1`);
+      // TigerGraph's built-in REST++ vertex-listing endpoint has no
+      // offset/skip parameter (unlike Cypher's SKIP or AQL's LIMIT
+      // offset,count), so there's no server-side equivalent of "randomized
+      // single-row read over a range." Closest achievable match: fetch up to
+      // 1000 vertices (mirroring the Cypher trio's "scans up to ~1000 rows"
+      // intent) and pick one at random client-side, rather than always
+      // reading the same first vertex.
+      const result = await restpp(`/graph/${GRAPH_NAME}/vertices/Person?limit=1000`);
+      const rows: unknown[] = Array.isArray(result.results) ? result.results : [];
+      if (rows.length > 0) void rows[Math.floor(Math.random() * rows.length)];
     },
 
     async mixedWrite() {

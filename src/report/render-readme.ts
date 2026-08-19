@@ -13,7 +13,7 @@ function row(label: string, results: PlatformRunResult[], pick: (r: PlatformRunR
 
 export function renderResultsMatrix(results: PlatformRunResult[]): string {
   if (results.length === 0) {
-    return '_No results yet — no results.runs/*.json files were found. Run `npm run bench` for at least one configured platform first._';
+    return '_No results yet — no results/runs/*.json files were found. Run `npm run bench` for at least one configured platform first._';
   }
 
   const header = `| Metric | ${results.map((r) => r.displayName).join(' | ')} |`;

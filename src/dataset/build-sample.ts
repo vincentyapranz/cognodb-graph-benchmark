@@ -21,7 +21,8 @@ const PROFILES_URL = 'https://snap.stanford.edu/data/soc-pokec-profiles.txt.gz';
 //     0.5 vCPU/256MB free tier at this node count).
 //   maxNodeId=5_000  -> 5,000 nodes / 52,193 relationships. Below the spec's 100k-500k
 //     target, but this is the size that reliably loads within a few minutes on the live
-//     free-tier instance; see task-14-report.md for the full account.
+//     free-tier instance: with ingestChunkSize: 500 (see cli.ts), the full node+edge
+//     load completes in roughly a minute, with no observed timeouts across repeated runs.
 const MAX_NODE_ID = 5_000;
 
 async function downloadIfMissing(url: string, destPath: string): Promise<void> {

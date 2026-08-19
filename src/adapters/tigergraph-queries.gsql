@@ -16,8 +16,13 @@ CREATE GRAPH benchmark (Person, Knows)
 USE GRAPH benchmark
 
 // 1-, 2-, or 3-hop traversal: counts *distinct* nodes reached within `hops`
-// hops, matching the semantics of the Cypher/AQL adapters' `count(DISTINCT
-// reached)` / `COLLECT WITH COUNT INTO c` traversal queries.
+// hops (the @visited OrAccum below prevents a vertex from being counted
+// twice), matching the semantics of the Cypher adapters' `count(DISTINCT
+// reached)`. The ArangoDB adapter's traversal now matches this too, via
+// `OPTIONS { uniqueVertices: 'global', bfs: true }` in
+// src/adapters/arangodb.adapter.ts's traverse() — AQL's default
+// (uniqueVertices: 'none') counts every path visit rather than distinct
+// vertices, so that option is required for the two to agree.
 CREATE QUERY traverse_n_hop(VERTEX<Person> start, INT hops) FOR GRAPH benchmark {
   OrAccum @visited = FALSE;
   SumAccum<INT> @@reachedCount;
