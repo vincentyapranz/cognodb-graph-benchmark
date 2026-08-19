@@ -185,6 +185,11 @@ accounts have been created for them yet. Running any of them live is a
 one `npm run bench -- --platform <key>` away — the harness does not need
 any further code changes to support it.
 
+One honest note on reproducibility: `package.json`'s dependencies use caret
+ranges (e.g. `^5.28.1`), not exact pins, so `npm install` on a different day
+could resolve slightly different patch/minor versions than the ones this
+README's results were produced with.
+
 ## Results
 
 The table below is the live output of `npm run report` against the
