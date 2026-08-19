@@ -1,0 +1,106 @@
+{
+  "platformKey": "neo4j",
+  "displayName": "Neo4j AuraDB Free",
+  "timestamp": "2026-08-19T16:24:43.088Z",
+  "ingest": {
+    "nodesPerSecond": 28.216942811278994,
+    "relationshipsPerSecond": 294.5453792298169,
+    "totalWallClockMs": 177198.50209999998
+  },
+  "traversal": {
+    "1": {
+      "name": "traversal-1hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 58.472336999999825,
+        "min": 56.1762999999919,
+        "max": 67.05919999998878,
+        "p50": 58.108600000006845,
+        "p95": 60.79619999998249
+      }
+    },
+    "2": {
+      "name": "traversal-2hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 62.59022099999915,
+        "min": 55.185599999997066,
+        "max": 402.21179999999003,
+        "p50": 58.650599999993574,
+        "p95": 65.36629999999423
+      }
+    },
+    "3": {
+      "name": "traversal-3hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 63.36125799999922,
+        "min": 56.13670000000275,
+        "max": 477.22220000001835,
+        "p50": 58.45749999998952,
+        "p95": 64.53710000001593
+      }
+    }
+  },
+  "pointLookup": {
+    "name": "point-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 59.00711999999999,
+      "min": 56.18630000000121,
+      "max": 70.39579999999842,
+      "p50": 58.34949999998207,
+      "p95": 64.54749999998603
+    }
+  },
+  "filteredLookup": {
+    "name": "filtered-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 62.943735999999916,
+      "min": 55.25430000000051,
+      "max": 500.242499999993,
+      "p50": 58.29800000000978,
+      "p95": 61.64430000001448
+    }
+  },
+  "aggregation": {
+    "name": "aggregation-by-region",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 65.04797900000064,
+      "min": 58.04219999999623,
+      "max": 432.8176000000094,
+      "p50": 60.86429999998654,
+      "p95": 65.79809999998542
+    }
+  },
+  "mixed": [
+    {
+      "concurrency": 1,
+      "sustainedOpsPerSecond": 16.442536080124338,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 10,
+      "sustainedOpsPerSecond": 150.37809108349532,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 40,
+      "sustainedOpsPerSecond": 666.2390479542852,
+      "readWriteMix": "80/20"
+    }
+  ],
+  "footprint": {
+    "storedBytes": null,
+    "memoryBytes": null,
+    "note": "not observable — AuraDB Free console reports node/relationship counts but not raw storage bytes or memory"
+  }
+}
