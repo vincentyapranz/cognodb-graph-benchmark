@@ -127,7 +127,7 @@ export function createMemgraphAdapter(): GraphAdapter {
     async mixedRead() {
       const s = session();
       try {
-        await s.run('MATCH (p:Person) RETURN p LIMIT 1 SKIP toInteger(rand() * 1000)');
+        await s.run('MATCH (p:Person) RETURN p SKIP toInteger(rand() * 1000) LIMIT 1');
       } finally {
         await s.close();
       }
