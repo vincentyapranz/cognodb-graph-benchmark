@@ -33,10 +33,10 @@ describe('getPlatformConfig', () => {
     expect(cognodb?.configured).toBe(true);
   });
 
-  it('returns exactly the five expected platform keys', () => {
+  it('returns exactly the four expected platform keys', () => {
     const configs = getPlatformConfig();
     expect(configs.map((c) => c.key).sort()).toEqual(
-      ['arangodb', 'cognodb', 'memgraph', 'neo4j', 'tigergraph'].sort()
+      ['arangodb', 'cognodb', 'memgraph', 'neo4j'].sort()
     );
   });
 });

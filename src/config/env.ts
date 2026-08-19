@@ -1,7 +1,7 @@
 import 'dotenv/config';
 
 export interface PlatformCredentials {
-  key: 'cognodb' | 'neo4j' | 'memgraph' | 'arangodb' | 'tigergraph';
+  key: 'cognodb' | 'neo4j' | 'memgraph' | 'arangodb';
   displayName: string;
   configured: boolean;
   raw: Record<string, string | undefined>;
@@ -18,7 +18,6 @@ const PLATFORM_SPECS: PlatformSpec[] = [
   { key: 'neo4j', displayName: 'Neo4j AuraDB Free', requiredVars: ['NEO4J_URI', 'NEO4J_USER', 'NEO4J_PASSWORD'] },
   { key: 'memgraph', displayName: 'Memgraph Cloud', requiredVars: ['MEMGRAPH_URI', 'MEMGRAPH_USER', 'MEMGRAPH_PASSWORD'] },
   { key: 'arangodb', displayName: 'ArangoDB Oasis', requiredVars: ['ARANGODB_URL', 'ARANGODB_USER', 'ARANGODB_PASSWORD'] },
-  { key: 'tigergraph', displayName: 'TigerGraph Cloud', requiredVars: ['TIGERGRAPH_URL', 'TIGERGRAPH_USER', 'TIGERGRAPH_PASSWORD'] },
 ];
 
 export function getPlatformConfig(): PlatformCredentials[] {
