@@ -3,6 +3,7 @@ import type { GraphAdapter } from './types.js';
 import { createCognodbAdapter } from './cognodb.adapter.js';
 import { createNeo4jAdapter } from './neo4j.adapter.js';
 import { createMemgraphAdapter } from './memgraph.adapter.js';
+import { createArangodbAdapter } from './arangodb.adapter.js';
 
 type Factory = () => GraphAdapter;
 
@@ -10,6 +11,7 @@ const FACTORIES: Record<string, Factory> = {
   cognodb: createCognodbAdapter,
   neo4j: createNeo4jAdapter,
   memgraph: createMemgraphAdapter,
+  arangodb: createArangodbAdapter,
 };
 
 export function getAdapter(key: string): GraphAdapter {
