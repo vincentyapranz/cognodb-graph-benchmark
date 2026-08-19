@@ -19,6 +19,10 @@ export interface RunConfig {
   warmupIterations: number;
   mixedConcurrencies: number[];
   mixedDurationMs: number;
+  /** Optional: load nodes/edges via this many rows per adapter.loadBatch() call instead of one
+   *  giant call, to avoid timing out resource-constrained instances. Omit for the previous
+   *  single-call behavior. */
+  ingestChunkSize?: number;
 }
 
 export interface PlatformRunResult {
@@ -41,7 +45,7 @@ export async function runFullBenchmark(
   config: RunConfig
 ): Promise<PlatformRunResult> {
   await adapter.wipe();
-  const ingest = await runIngestWorkload(adapter, nodes, edges);
+  const ingest = await runIngestWorkload(adapter, nodes, edges, config.ingestChunkSize);
   await adapter.ensureIndexes();
 
   const traversal = {

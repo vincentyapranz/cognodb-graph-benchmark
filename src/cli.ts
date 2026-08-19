@@ -68,6 +68,13 @@ async function runCommand(args: ParsedArgs): Promise<void> {
         warmupIterations: 10,
         mixedConcurrencies: [1, 10, 40],
         mixedDurationMs: 5000,
+        // Free-tier / resource-constrained instances (e.g. CognoDB's 0.5 vCPU / 256MB tier)
+        // can time out on a single UNWIND over the full sample. Load in smaller batches instead.
+        // 500 was chosen after live diagnostics against the real instance: batches around
+        // 5000 rows intermittently hit "context deadline exceeded" (likely transient
+        // congestion on the shared free tier, since the same 5000-row batch succeeded in
+        // isolation seconds later), while 500-row batches completed reliably in ~250-500ms.
+        ingestChunkSize: 500,
       });
       const path = saveResult(result);
       console.log(`  wrote ${path}`);

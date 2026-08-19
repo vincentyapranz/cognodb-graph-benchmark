@@ -19,8 +19,42 @@ async function timeMs<T>(fn: () => Promise<T>): Promise<{ result: T; ms: number 
   return { result, ms: performance.now() - start };
 }
 
-export async function runIngestWorkload(adapter: GraphAdapter, nodes: NodeRow[], edges: EdgeRow[]): Promise<IngestResult> {
-  const { ms } = await timeMs(() => adapter.loadBatch(nodes, edges));
+// Loads nodes and edges via a sequence of smaller adapter.loadBatch() calls instead of one
+// giant call. This exists because free-tier / resource-constrained graph DB instances can time
+// out on a single UNWIND over hundreds of thousands of rows. It deliberately reuses loadBatch's
+// existing (nodes, edges) signature unmodified — each call passes a slice of one array and an
+// empty array for the other, which UNWIND treats as a no-op — so the GraphAdapter contract and
+// every existing adapter/test stay untouched. Nodes are fully loaded before any edges are sent,
+// preserving the invariant loadBatch's own implementations rely on (edges MATCH pre-existing
+// nodes).
+async function loadInChunks(
+  adapter: GraphAdapter,
+  nodes: NodeRow[],
+  edges: EdgeRow[],
+  chunkSize: number
+): Promise<{ nodesLoaded: number; edgesLoaded: number }> {
+  let nodesLoaded = 0;
+  let edgesLoaded = 0;
+  for (let i = 0; i < nodes.length; i += chunkSize) {
+    const { nodesLoaded: n } = await adapter.loadBatch(nodes.slice(i, i + chunkSize), []);
+    nodesLoaded += n;
+  }
+  for (let i = 0; i < edges.length; i += chunkSize) {
+    const { edgesLoaded: e } = await adapter.loadBatch([], edges.slice(i, i + chunkSize));
+    edgesLoaded += e;
+  }
+  return { nodesLoaded, edgesLoaded };
+}
+
+export async function runIngestWorkload(
+  adapter: GraphAdapter,
+  nodes: NodeRow[],
+  edges: EdgeRow[],
+  chunkSize?: number
+): Promise<IngestResult> {
+  const { ms } = await timeMs(() =>
+    chunkSize && chunkSize > 0 ? loadInChunks(adapter, nodes, edges, chunkSize) : adapter.loadBatch(nodes, edges)
+  );
   const seconds = Math.max(ms / 1000, 0.001);
   return {
     nodesPerSecond: nodes.length / seconds,

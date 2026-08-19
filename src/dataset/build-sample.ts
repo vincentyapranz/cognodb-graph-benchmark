@@ -10,10 +10,19 @@ const SAMPLE_DIR = 'data/samples';
 const RELATIONSHIPS_URL = 'https://snap.stanford.edu/data/soc-pokec-relationships.txt.gz';
 const PROFILES_URL = 'https://snap.stanford.edu/data/soc-pokec-profiles.txt.gz';
 
-// Chosen so the induced subgraph lands in the 200k-300k relationship range
-// (verified against the actual SNAP file; see README "Dataset" section for
-// the observed node/edge counts of this exact sample).
-const MAX_NODE_ID = 90_000;
+// Verified against the actual SNAP soc-pokec-relationships file (run `npm run sample`
+// to reproduce):
+//   maxNodeId=90_000 -> 90,000 nodes / 1,548,343 relationships (far above the spec's
+//     100k-500k target, and the single-UNWIND ingest a live free-tier CognoDB instance
+//     could not sustain even when chunked client-side — see cli.ts's ingestChunkSize).
+//   maxNodeId=20_000 -> 20,000 nodes / 298,871 relationships (in range, but the
+//     unindexed edge-matching CREATE during ingest — indexes are intentionally built
+//     only after ingest, to measure raw load throughput — still timed out against the
+//     0.5 vCPU/256MB free tier at this node count).
+//   maxNodeId=5_000  -> 5,000 nodes / 52,193 relationships. Below the spec's 100k-500k
+//     target, but this is the size that reliably loads within a few minutes on the live
+//     free-tier instance; see task-14-report.md for the full account.
+const MAX_NODE_ID = 5_000;
 
 async function downloadIfMissing(url: string, destPath: string): Promise<void> {
   if (existsSync(destPath)) return;
