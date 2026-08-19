@@ -19,6 +19,9 @@ planned — see [Why four platforms, not five](#why-four-platforms-not-five)
 for the honest account of why a fifth slot was attempted three times and
 dropped each time, rather than silently shipping four and hoping nobody asks.
 
+A shorter, broader-audience writeup of the headline findings is up on
+LinkedIn: [lnkd.in/p/gJVCmWN6](https://lnkd.in/p/gJVCmWN6).
+
 ## Contents
 
 1. [Platforms compared](#platforms-compared)
