@@ -24,16 +24,53 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return { command, platform, dryRun };
 }
 
+// Quote-aware CSV field parser, matching what build-sample.ts's csvEscape()
+// produces: a field is left bare unless it contains a comma, quote, or
+// newline, in which case the whole field is wrapped in double quotes with any
+// internal double quote doubled (RFC 4180). Every Pokec region is
+// "<kraj>, <city>" (e.g. "zilinsky kraj, zilina"), so a naive line.split(',')
+// mis-splits every single row — this parser exists to handle that quoting.
+export function parseCsvLine(line: string): string[] {
+  const fields: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    if (inQuotes) {
+      if (char === '"') {
+        if (line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += char;
+      }
+    } else if (char === '"' && current === '') {
+      inQuotes = true;
+    } else if (char === ',') {
+      fields.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  fields.push(current);
+  return fields;
+}
+
 function loadSampleCsvs(): { nodes: NodeRow[]; edges: EdgeRow[] } {
   const nodesCsv = readFileSync('data/samples/pokec-sample-nodes.csv', 'utf-8').trim().split('\n');
   const edgesCsv = readFileSync('data/samples/pokec-sample-edges.csv', 'utf-8').trim().split('\n');
 
   const nodes: NodeRow[] = nodesCsv.slice(1).map((line) => {
-    const [id, age, gender, region] = line.split(',');
+    const [id, age, gender, region] = parseCsvLine(line);
     return { id, age: Number(age), gender, region };
   });
   const edges: EdgeRow[] = edgesCsv.slice(1).map((line) => {
-    const [from, to] = line.split(',');
+    const [from, to] = parseCsvLine(line);
     return { from, to };
   });
   return { nodes, edges };
