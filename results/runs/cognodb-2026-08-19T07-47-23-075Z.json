@@ -1,0 +1,106 @@
+{
+  "platformKey": "cognodb",
+  "displayName": "CognoDB Cloud",
+  "timestamp": "2026-08-19T07:47:23.075Z",
+  "ingest": {
+    "nodesPerSecond": 80.81590613880321,
+    "relationshipsPerSecond": 843.6049178205113,
+    "totalWallClockMs": 61869.0087
+  },
+  "traversal": {
+    "1": {
+      "name": "traversal-1hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 258.4961310000012,
+        "min": 254.3350000000064,
+        "max": 278.6212000000087,
+        "p50": 257.3830999999918,
+        "p95": 269.18640000000596
+      }
+    },
+    "2": {
+      "name": "traversal-2hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 265.53834600000016,
+        "min": 254.7439000000013,
+        "max": 388.57709999999497,
+        "p50": 259.67729999999574,
+        "p95": 287.40520000000834
+      }
+    },
+    "3": {
+      "name": "traversal-3hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 715.7084559999997,
+        "min": 257.3837000000058,
+        "max": 5937.6189999999915,
+        "p50": 279.5250000000233,
+        "p95": 2096.853600000002
+      }
+    }
+  },
+  "pointLookup": {
+    "name": "point-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 258.06255599999946,
+      "min": 254.81599999999162,
+      "max": 296.25720000002184,
+      "p50": 257.42110000000685,
+      "p95": 261.2209000000148
+    }
+  },
+  "filteredLookup": {
+    "name": "filtered-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 257.9940249999997,
+      "min": 254.78209999998217,
+      "max": 265.5537999999942,
+      "p50": 257.3755999999994,
+      "p95": 261.815900000016
+    }
+  },
+  "aggregation": {
+    "name": "aggregation-by-region",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 267.37970200000217,
+      "min": 261.74030000000494,
+      "max": 303.06750000000466,
+      "p50": 265.75420000002487,
+      "p95": 278.6821999999811
+    }
+  },
+  "mixed": [
+    {
+      "concurrency": 1,
+      "sustainedOpsPerSecond": 3.8645169904455847,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 10,
+      "sustainedOpsPerSecond": 31.204908669131143,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 40,
+      "sustainedOpsPerSecond": 124.33502183974095,
+      "readWriteMix": "80/20"
+    }
+  ],
+  "footprint": {
+    "storedBytes": null,
+    "memoryBytes": null,
+    "note": "not observable — CognoDB free tier exposes no storage/memory metrics API"
+  }
+}

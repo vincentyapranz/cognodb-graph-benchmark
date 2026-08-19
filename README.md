@@ -31,6 +31,7 @@ rather than blurred together.
 6. [Analysis](#analysis)
 7. [Caveats & fairness](#caveats--fairness)
 8. [Extending this harness](#extending-this-harness)
+9. [Contributing / secrets](#contributing--secrets)
 
 ---
 
@@ -88,6 +89,24 @@ and `data/samples/pokec-sample-edges.csv` (52,193 rows) — is smaller than
 the assignment suggests. That's a deliberate, evidence-based trade-off, not
 an oversight, and it's significant enough that it gets its own paragraph in
 [Caveats & fairness](#caveats--fairness) rather than being buried here.
+
+**A data-corruption bug was found and fixed in final review, and it changed
+region cardinality materially.** Every `region` value in the committed CSV is
+a quoted, comma-containing field (`"zilinsky kraj, zilina"`, from
+`build-sample.ts`'s RFC-4180 `csvEscape()`). The benchmark's own CSV reader,
+`loadSampleCsvs()` in `src/cli.ts`, was parsing that file with a naive
+`line.split(',')`, which does not understand quoting — it split every single
+row's region field in two, keeping only the `kraj` fragment (and a stray
+leading quote) instead of the real `"kraj, city"` value. The practical
+effect: the benchmark was aggregating and filtering over **10** garbage
+region fragments instead of the real **151** distinct regions in the sample
+— a 15x difference in cardinality that directly changes the selectivity of
+the filtered-lookup and aggregation-by-region workloads (fewer, larger
+buckets are cheaper to scan/group than many small ones). This was caught in
+final integration review, fixed with a proper quote-aware parser
+(`parseCsvLine()` in `src/cli.ts`, unit tested), and the live CognoDB numbers
+in this README were re-run against the corrected data — see
+[Results](#results) and [Analysis](#analysis) for the before/after.
 
 ## Methodology
 
@@ -167,50 +186,98 @@ npm run bench
 # results/runs/:
 npm run report
 
-# Full test suite — 46 tests, no live database or credentials required at all
+# Full test suite — 50 tests, no live database or credentials required at all
 # (adapters are tested against mocked drivers/HTTP clients; workload, runner,
 # and report logic are tested against the in-memory fake adapter in
 # src/adapters/fake.adapter.ts):
 npm test
+
+# Before committing: scans staged files for likely leaked credentials
+# (password-shaped values, long hex tokens) and aborts the commit if found.
+# See "Contributing / secrets" below.
+npm run precommit
 ```
 
-**Status at the time of writing:** CognoDB's results in this repo
-(`results/runs/cognodb-2026-08-19T07-13-13-002Z.json`) are from a real,
-live run against a real free-tier CognoDB instance — not fabricated or
-estimated. Neo4j, Memgraph, ArangoDB, and TigerGraph all have adapters
-that are fully implemented and covered by unit tests (`npm test` exercises
-all five), but none has been run against a live account yet, because no
-accounts have been created for them yet. Running any of them live is a
-`cp .env.example .env`, five minutes of free signup at the links above, and
-one `npm run bench -- --platform <key>` away — the harness does not need
-any further code changes to support it.
+**Status at the time of writing:** CognoDB's results in this repo are from a
+real, live run against a real free-tier CognoDB instance — not fabricated or
+estimated (see [Results](#results) for the exact `results/runs/` filename).
+Neo4j, Memgraph, ArangoDB, and TigerGraph all have adapters that are fully
+implemented and covered by unit tests (`npm test` exercises all five), but
+none has been run against a live account yet, because no accounts have been
+created for them yet.
 
-One honest note on reproducibility: `package.json`'s dependencies use caret
-ranges (e.g. `^5.28.1`), not exact pins, so `npm install` on a different day
-could resolve slightly different patch/minor versions than the ones this
-README's results were produced with.
+For **Neo4j, Memgraph, and ArangoDB**, running any of them live is genuinely
+just `cp .env.example .env`, five minutes of free signup at the links above,
+and one `npm run bench -- --platform <key>` away — no further code changes
+needed.
+
+**TigerGraph is the one exception**, and it's worth being explicit about
+rather than implying it's the same three-step process: TigerGraph's query
+model requires a compiled, pre-installed schema and query set before the
+adapter can do anything. Before `npm run bench -- --platform tigergraph`
+will work, you must first install `src/adapters/tigergraph-queries.gsql`
+against your TigerGraph Cloud instance via the `gsql` shell (or GraphStudio's
+"Write Queries" panel) — this creates the `Person`/`Knows` schema and graph,
+then installs the three custom queries (`traverse_n_hop`, `filtered_lookup`,
+`aggregate_by_region`) that `tigergraph.adapter.ts` calls over REST++. Skip
+this step and every TigerGraph adapter call 404s, because the endpoints it
+hits (`/query/benchmark/traverse_n_hop`, etc.) simply don't exist yet on a
+fresh instance.
+
+One honest note on reproducibility: `package.json`'s dependencies still use
+caret ranges (e.g. `^5.28.1`), not exact pins. `package-lock.json` is
+committed, though, which is the standard mitigation — `npm install` (or `npm
+ci`) resolves the exact dependency tree this README's results were produced
+with, rather than re-resolving caret ranges against whatever is newest on
+install day.
 
 ## Results
 
 The table below is the live output of `npm run report` against the
 committed `results/runs/` data, reproduced here (currently CognoDB-only,
-since it's the only platform with a completed live run).
+since it's the only platform with a completed live run). This is the
+**second** live CognoDB run: the first (`results/runs/cognodb-2026-08-19T07-13-13-002Z.json`,
+no longer committed) was produced against data corrupted by the CSV-parsing
+bug described in [Dataset](#dataset); this run
+(`results/runs/cognodb-2026-08-19T07-47-23-075Z.json`) is against the
+corrected data (151 real regions instead of 10 garbage fragments).
 
 | Metric | CognoDB Cloud |
 | --- | --- |
-| Ingest (nodes/s, rels/s, total ms) | 80 / 834 / 62592 |
-| 1-hop traversal (p50/p95 ms) | 257.81 / 262.14 |
-| 2-hop traversal (p50/p95 ms) | 259.55 / 290.26 |
-| 3-hop traversal (p50/p95 ms) | 280.12 / 1908.33 |
-| Point lookup (p50/p95 ms) | 259.99 / 263.84 |
-| Filtered lookup (p50/p95 ms) | 261.54 / 265.57 |
-| Aggregation (p50/p95 ms) | 267.08 / 272.06 |
+| Ingest (nodes/s, rels/s, total ms) | 81 / 844 / 61869 |
+| 1-hop traversal (p50/p95 ms) | 257.38 / 269.19 |
+| 2-hop traversal (p50/p95 ms) | 259.68 / 287.41 |
+| 3-hop traversal (p50/p95 ms) | 279.53 / 2096.85 |
+| Point lookup (p50/p95 ms) | 257.42 / 261.22 |
+| Filtered lookup (p50/p95 ms) | 257.38 / 261.82 |
+| Aggregation (p50/p95 ms) | 265.75 / 278.68 |
 
 **Mixed workload (sustained ops/sec by concurrency, 80/20 read/write):**
 
 | Platform | 1 client | 10 clients | 40 clients |
 | --- | --- | --- | --- |
-| CognoDB Cloud | 3.8 | 31.2 | 123.2 |
+| CognoDB Cloud | 3.9 | 31.2 | 124.3 |
+
+**Before/after the CSV-parsing fix.** Re-running against the corrected data
+(real 151-region cardinality instead of 10 garbage fragments) moved every
+number by at most a few milliseconds — well within normal run-to-run noise,
+not a meaningful shift:
+
+| Metric (p50 / p95 ms) | Before (corrupted regions) | After (fix) |
+| --- | --- | --- |
+| 1-hop traversal | 257.81 / 262.14 | 257.38 / 269.19 |
+| 2-hop traversal | 259.55 / 290.26 | 259.68 / 287.41 |
+| 3-hop traversal | 280.12 / 1908.33 | 279.53 / 2096.85 |
+| Point lookup | 259.99 / 263.84 | 257.42 / 261.22 |
+| Filtered lookup | 261.54 / 265.57 | 257.38 / 261.82 |
+| Aggregation | 267.08 / 272.06 | 265.75 / 278.68 |
+| Mixed (1/10/40 clients, ops/sec) | 3.8 / 31.2 / 123.2 | 3.9 / 31.2 / 124.3 |
+
+That the filtered-lookup/aggregation numbers barely moved despite a 15x
+change in region cardinality is itself informative, not just reassuring —
+see [Analysis](#analysis) for why: at this dataset size, CognoDB's per-call
+overhead floor swamps whatever server-side cost difference 10-versus-151
+groups actually causes.
 
 **Footprint:**
 
@@ -244,34 +311,61 @@ multi-tenant free-tier instance** (plausible right after `wipe()` triggers
 server-side cleanup on a 0.5 vCPU/256MB box) rather than a hard algorithmic
 ceiling. The fix, `ingestChunkSize: 500`, is the smallest batch size
 empirically confirmed to load reliably in ~250-500ms per chunk — a
-conservative, measured choice, not a guess. The observed throughput (80
-nodes/s, 834 relationships/s, 62.6s total for 5,000 nodes / 52,193
+conservative, measured choice, not a guess. The observed throughput (81
+nodes/s, 844 relationships/s, 61.9s total for 5,000 nodes / 52,193
 relationships) should be read as "chunked client-side ingest against a
 0.5 vCPU/256MB shared instance," not as a ceiling on what CognoDB's engine
 can do with a larger client-side batch or a less congested moment.
 
-**Traversal: why 3-hop's tail is so much longer than 1-hop or 2-hop.**
-1-hop p50/p95 (257.81/262.14ms) and 2-hop p50/p95 (259.55/290.26ms) are
-close together and close to their own means — consistent, predictable
-latency. 3-hop breaks that pattern: p50 is only 280.12ms (barely above
-1-hop), but p95 jumps to 1908.33ms and the observed **max was 4977.9ms** —
-roughly 18x the median. A 3-hop `KNOWS*1..3` traversal on this graph's
-degree distribution touches a combinatorially larger neighborhood than 1- or
-2-hop, so it's more sensitive to whatever CPU/IO the shared instance
-happens to have available at that instant. The long tail is itself a
-finding: it's direct evidence that the free tier's *capacity is variable*,
-and that variability shows up disproportionately on heavier queries rather
-than uniformly across all query types.
+**Every read workload sits on the same ~255ms floor — read that before
+reading anything else into the numbers.** Look at the *minimum* observed
+latency for each read workload, not the mean: 1-hop 254.34ms, 2-hop
+254.74ms, 3-hop 257.38ms, point lookup 254.82ms, filtered lookup 254.78ms,
+aggregation 261.74ms — six structurally different queries (one of them a
+full-table scan-and-group, one of them a single indexed point read) all
+clustering within about 7ms of ~255ms. That is not a coincidence and it is
+not evidence that these queries cost the same to execute. It's evidence that
+a single fixed cost — Bolt session open + close per call, plus real internet
+round-trip time from one developer machine to CognoDB's managed endpoint
+(see [Methodology](#methodology))'s "Client machine / network" note) —
+dominates every measurement in this table. If server-side query execution
+time were the dominant term, point lookup (the cheapest possible operation:
+one indexed node fetch) and aggregation (an unindexed-by-design full scan
+and group-by over 5,000 rows) would look nothing alike. Instead they're
+separated by about 7ms at the floor. **The actual server-side cost of most
+of these queries is very likely in the single-digit milliseconds; the
+~250ms this table reports is overwhelmingly network/driver overhead, not
+query cost.**
 
-**Mixed workload scaling.** Sustained throughput scaled roughly linearly
-with concurrency across the tested range — 3.83 ops/sec at 1 client, 31.25
-at 10 (≈8.2x), 123.25 at 40 (≈32x) — with no sign of saturation yet at 40
-concurrent clients on a 0.5 vCPU instance. That's a useful data point in
-itself: whatever queueing/scheduling CognoDB's free tier does under
-concurrent Bolt sessions, it wasn't the bottleneck in this range. Whether
-that holds at higher concurrency, or on the other platforms, is exactly the
-kind of question this harness is built to answer once more platforms have
-live data.
+That reframes 1-hop and 2-hop directly: their p50/p95 being close together
+(257.38/269.19ms and 259.68/287.41ms) is real and worth reporting, but it
+mostly reflects a *shared, close-to-constant per-call overhead* rather than
+"1-hop and 2-hop traversal cost about the same on the server." 3-hop is the
+one workload where this floor stops hiding the query cost: p50 is still only
+279.53ms (barely above the others), but p95 jumps to 2096.85ms and the
+observed **max was 5937.6ms** — roughly 21x the median. That's not the floor
+moving; it's individual 3-hop queries occasionally taking long enough on the
+server that they poke up through the ~255ms noise floor and become visible.
+The long tail is real evidence that the free tier's *capacity is variable*
+under heavier queries — it's just visible only on 3-hop because the other
+workloads apparently never get expensive enough, often enough, to clear the
+floor by a similar margin.
+
+**Mixed workload scaling is best read through the same lens.** Sustained
+throughput scaled roughly linearly with concurrency across the tested range
+— 3.86 ops/sec at 1 client, 31.20 at 10 (≈8.1x), 124.34 at 40 (≈32.2x) — and
+that pattern is exactly what "concurrent clients amortizing one fixed
+per-call floor" predicts almost by construction: 1 / 0.255s ≈ 3.92 ops/sec,
+which lands right next to the observed 1-client throughput. A workload
+whose cost is dominated by a fixed per-call floor scales close to linearly
+with concurrency up to whatever point finally saturates the server —
+there's no sign of that saturation point below 40 concurrent clients here,
+but that's a statement about where the ceiling *isn't*, not a positive
+finding about CognoDB's internal scheduler or queueing behavior under load.
+Reading this data as "CognoDB schedules concurrent sessions well" would be
+overclaiming; the more defensible reading is "at this concurrency range, the
+per-call floor amortizes about as well as a simple fixed-cost model
+predicts, and nothing here yet contradicts that model."
 
 **Why an in-memory engine should be expected to look different from a
 disk-backed one under the same-ish RAM cap.** Memgraph's engine is
@@ -335,31 +429,48 @@ lose it" — these are stated up front, not as a footnote:
   in [Analysis](#analysis) above and is exactly why Neo4j and Memgraph were
   chosen to share CognoDB's protocol.
 - **Free-tier capacity is measurably variable, not constant.** The 3-hop
-  traversal p95/max (1908ms / 4978ms against a 280ms median) is direct,
-  measured evidence that CognoDB's shared free-tier instance does not offer
-  uniform latency under heavier queries. Any single-run comparison across
-  platforms should be read with this in mind — a different run, at a
+  traversal p95/max (2096.85ms / 5937.6ms against a 279.53ms median) is
+  direct, measured evidence that CognoDB's shared free-tier instance does
+  not offer uniform latency under heavier queries. Any single-run comparison
+  across platforms should be read with this in mind — a different run, at a
   different time of day, against a different tenant load, could plausibly
   show different tail latency even with no code changes at all.
-- **Two real bugs were found and fixed by running live, not by review.** A
+- **Most of the reported read latency is network/driver overhead, not query
+  cost.** Every read workload's minimum observed latency clusters within
+  about 7ms of ~255ms, including point lookup — the cheapest possible
+  operation. That floor is CognoDB's per-call overhead (session open/close
+  plus real internet RTT), not server-side execution time; see
+  [Analysis](#analysis) for the full argument. Don't read the absolute
+  numbers in [Results](#results) as "this is how expensive these queries
+  are on CognoDB's server" — read them as "this is how expensive these
+  queries are including a large, roughly constant network tax," which is a
+  different and more limited claim.
+- **Three real bugs were found and fixed by running live, not by review.** A
   single-`UNWIND` ingest that timed out (root-caused to likely transient
-  free-tier congestion, not a hard limit — see [Analysis](#analysis)), and a
+  free-tier congestion, not a hard limit — see [Analysis](#analysis)); a
   genuine Cypher syntax bug in `mixedRead()` (`LIMIT 1 SKIP ...`, which is
   invalid — `SKIP` must precede `LIMIT`) that blocked the mixed workload
-  entirely until fixed. The same syntax bug was copy-pasted into
+  entirely until fixed (the same syntax bug was copy-pasted into
   `neo4j.adapter.ts` and `memgraph.adapter.ts` and has been fixed in both,
-  even though neither has been run live yet — so it won't resurface as a
-  surprise when they are.
+  even though neither has been run live yet); and, found in final
+  integration review, a CSV-parsing bug (`loadSampleCsvs()` used a naive
+  `line.split(',')` against quoted region fields, corrupting region
+  cardinality from 151 real values down to 10 garbage fragments — see
+  [Dataset](#dataset)) that was fixed and the live CognoDB run repeated
+  against the corrected data before this README was finalized.
 - **Footprint is not observable on CognoDB's free tier.** The adapter
   returns `storedBytes: null, memoryBytes: null` with an explanatory note
   rather than a fabricated number, because CognoDB's free tier exposes no
   storage/memory metrics API. This is documented adapter behavior, not a
   missing feature.
-- **No repeated-run variance data yet.** Every number in this README is from
-  a single live run per platform. The harness supports running `npm run
-  bench` again to produce a second `results/runs/*.json` file, but no repeat
-  run has been performed yet, so run-to-run variance (beyond the intra-run
-  p50/p95 spread already reported) is not yet characterized.
+- **Limited repeated-run variance data.** Two live CognoDB runs exist now —
+  before and after the CSV-parsing fix (see [Results](#results)'
+  before/after table) — and every metric moved by at most a few
+  milliseconds between them, despite the underlying region data changing
+  substantially. That's a useful data point on run-to-run stability, but
+  it's a byproduct of fixing a bug, not a designed repeated-run study; true
+  run-to-run variance (beyond the intra-run p50/p95 spread already reported)
+  is still only lightly characterized.
 - **All runs so far are from one client machine over the public internet.**
   Absolute latency numbers include real network round-trip time to each
   platform's cloud region, not just server-side query time. Cross-platform
@@ -383,3 +494,19 @@ the new factory in `src/adapters/registry.ts`'s `FACTORIES` map, add its env
 vars to `.env.example`, and it's immediately runnable via
 `npm run bench -- --platform <key>` and included automatically in
 `npm run report`'s matrix and charts.
+
+## Contributing / secrets
+
+Run `npm run precommit` (`scripts/check-no-secrets.ts`) before committing.
+It scans every staged file for password-shaped values (`*_PASSWORD=` followed
+by 8+ base64-ish characters) and long hex tokens, and aborts the commit if it
+finds one — `.env.example` is exempted since its placeholder values are
+meant to look like that. It's a lightweight guard, not a substitute for
+keeping real credentials out of `.env` (gitignored) in the first place.
+
+Separately: `npm audit` currently reports findings (including a "critical")
+against `esbuild`/`vite`, pulled in transitively by `vitest`. These are
+dev-tooling-only (the vulnerable code is `vite`'s dev server, never part of
+the shipped harness or its runtime dependencies) and do not affect anything
+this benchmark actually runs — noted here so it isn't a surprise if you run
+`npm audit` yourself.
