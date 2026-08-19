@@ -1,0 +1,21 @@
+import { getPlatformConfig } from '../config/env.js';
+import type { GraphAdapter } from './types.js';
+import { createCognodbAdapter } from './cognodb.adapter.js';
+
+type Factory = () => GraphAdapter;
+
+const FACTORIES: Record<string, Factory> = {
+  cognodb: createCognodbAdapter,
+};
+
+export function getAdapter(key: string): GraphAdapter {
+  const factory = FACTORIES[key];
+  if (!factory) throw new Error(`Unknown adapter key: ${key}`);
+  return factory();
+}
+
+export function listConfiguredAdapters(): GraphAdapter[] {
+  return getPlatformConfig()
+    .filter((c) => c.configured && c.key in FACTORIES)
+    .map((c) => getAdapter(c.key));
+}
