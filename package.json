@@ -1,0 +1,24 @@
+{
+  "name": "cognodb-graph-benchmark",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "sample": "tsx src/dataset/build-sample.ts",
+    "bench": "tsx src/cli.ts run",
+    "report": "tsx src/cli.ts report"
+  },
+  "dependencies": {
+    "arangojs": "^9.2.0",
+    "dotenv": "^16.4.5",
+    "neo4j-driver": "^5.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
