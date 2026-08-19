@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "sample": "tsx src/dataset/build-sample.ts",
     "bench": "tsx src/cli.ts run",
-    "report": "tsx src/cli.ts report"
+    "report": "tsx src/cli.ts report",
+    "precommit": "tsx scripts/check-no-secrets.ts"
   },
   "dependencies": {
     "arangojs": "^9.2.0",
