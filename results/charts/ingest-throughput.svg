@@ -1,8 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="74" viewBox="0 0 480 74">
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="188" viewBox="0 0 480 188">
     <text x="0" y="20" font-size="14" font-weight="bold" fill="currentColor">Ingest throughput (rels/sec)</text>
     
-        <text x="0" y="54" font-size="12" fill="currentColor">CognoDB Cloud</text>
-        <rect x="120" y="36" width="300" height="28" fill="#4c78a8" />
-        <text x="426" y="54" font-size="12" fill="currentColor">843.6</text>
+        <text x="0" y="54" font-size="12" fill="currentColor">ArangoDB Oasis</text>
+        <rect x="120" y="36" width="283.213302766233" height="28" fill="#4c78a8" />
+        <text x="409.213302766233" y="54" font-size="12" fill="currentColor">796.4</text>
+      
+
+        <text x="0" y="92" font-size="12" fill="currentColor">CognoDB Cloud</text>
+        <rect x="120" y="74" width="300" height="28" fill="#4c78a8" />
+        <text x="426" y="92" font-size="12" fill="currentColor">843.6</text>
+      
+
+        <text x="0" y="130" font-size="12" fill="currentColor">Memgraph Cloud</text>
+        <rect x="120" y="112" width="186.761891977805" height="28" fill="#4c78a8" />
+        <text x="312.761891977805" y="130" font-size="12" fill="currentColor">525.2</text>
+      
+
+        <text x="0" y="168" font-size="12" fill="currentColor">Neo4j AuraDB Free</text>
+        <rect x="120" y="150" width="104.74525681670534" height="28" fill="#4c78a8" />
+        <text x="230.74525681670534" y="168" font-size="12" fill="currentColor">294.5</text>
       
   </svg>
