@@ -1,0 +1,106 @@
+{
+  "platformKey": "arangodb",
+  "displayName": "ArangoDB Oasis",
+  "timestamp": "2026-08-19T12:57:29.042Z",
+  "ingest": {
+    "nodesPerSecond": 76.29379897872116,
+    "relationshipsPerSecond": 796.4004500192787,
+    "totalWallClockMs": 65536.12569999999
+  },
+  "traversal": {
+    "1": {
+      "name": "traversal-1hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 271.39285199999955,
+        "min": 247.50789999999688,
+        "max": 320.9063999999926,
+        "p50": 267.69460000000254,
+        "p95": 294.8292000000074
+      }
+    },
+    "2": {
+      "name": "traversal-2hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 272.19848700000074,
+        "min": 247.62080000000424,
+        "max": 338.7871000000014,
+        "p50": 269.4853000000003,
+        "p95": 305.91509999999835
+      }
+    },
+    "3": {
+      "name": "traversal-3hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 274.43292300000115,
+        "min": 250.36509999999544,
+        "max": 350.1822000000102,
+        "p50": 270.757099999988,
+        "p95": 312.207699999999
+      }
+    }
+  },
+  "pointLookup": {
+    "name": "point-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 276.1874439999988,
+      "min": 246.8481000000029,
+      "max": 336.5503000000026,
+      "p50": 272.81440000000293,
+      "p95": 315.16889999998966
+    }
+  },
+  "filteredLookup": {
+    "name": "filtered-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 277.7669389999984,
+      "min": 247.9983999999822,
+      "max": 369.25560000000405,
+      "p50": 276.7875000000058,
+      "p95": 325.35879999998724
+    }
+  },
+  "aggregation": {
+    "name": "aggregation-by-region",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 285.0290360000002,
+      "min": 251.8926999999967,
+      "max": 355.9863999999943,
+      "p50": 280.6742999999842,
+      "p95": 339.24069999999483
+    }
+  },
+  "mixed": [
+    {
+      "concurrency": 1,
+      "sustainedOpsPerSecond": 3.6289900148339913,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 10,
+      "sustainedOpsPerSecond": 9.724624129864106,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 40,
+      "sustainedOpsPerSecond": 10.814836367786654,
+      "readWriteMix": "80/20"
+    }
+  ],
+  "footprint": {
+    "storedBytes": null,
+    "memoryBytes": null,
+    "note": "not observable — ArangoDB Oasis trial console does not expose per-database storage metrics via API"
+  }
+}

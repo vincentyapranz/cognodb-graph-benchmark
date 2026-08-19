@@ -21,6 +21,7 @@ function config() {
 export function createArangodbAdapter(): GraphAdapter {
   let db: InstanceType<typeof Database> | undefined;
   let writeSeq = 0;
+  let previousTlsRejectUnauthorized: string | undefined;
 
   const database = () => {
     if (!db) throw new Error('Adapter not connected — call connect() first');
@@ -33,6 +34,20 @@ export function createArangodbAdapter(): GraphAdapter {
 
     async connect() {
       const { url, user, password, database: dbName } = config();
+      // ArangoDB Oasis trial deployments serve a self-signed TLS certificate
+      // by default (no custom domain/CA configured), which Node's default
+      // trust store rejects with SELF_SIGNED_CERT_IN_CHAIN. arangojs v9+
+      // uses the global `fetch` and no longer exposes a per-instance TLS
+      // override (the old `agentOptions.rejectUnauthorized` Config field is
+      // gone), so the only lever is the process-wide
+      // NODE_TLS_REJECT_UNAUTHORIZED flag. Scoped to this adapter's connected
+      // lifetime only (set here, restored in disconnect()) — safe because
+      // the CLI runs exactly one platform at a time and always calls
+      // disconnect() in a finally block (src/cli.ts), so no other adapter's
+      // TLS verification is ever weakened by this.
+      previousTlsRejectUnauthorized = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
       const system = new Database({ url, auth: { username: user, password } });
       if (!(await system.database(dbName).exists().catch(() => false))) {
         await system.createDatabase(dbName);
@@ -44,6 +59,11 @@ export function createArangodbAdapter(): GraphAdapter {
 
     async disconnect() {
       db?.close();
+      if (previousTlsRejectUnauthorized === undefined) {
+        delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+      } else {
+        process.env.NODE_TLS_REJECT_UNAUTHORIZED = previousTlsRejectUnauthorized;
+      }
     },
 
     async wipe() {

@@ -1,0 +1,106 @@
+{
+  "platformKey": "memgraph",
+  "displayName": "Memgraph Cloud",
+  "timestamp": "2026-08-19T12:50:05.639Z",
+  "ingest": {
+    "nodesPerSecond": 50.31110510794532,
+    "relationshipsPerSecond": 525.177501779798,
+    "totalWallClockMs": 99381.6373
+  },
+  "traversal": {
+    "1": {
+      "name": "traversal-1hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 84.06314300000071,
+        "min": 76.99439999999595,
+        "max": 218.33069999999134,
+        "p50": 79.73420000000624,
+        "p95": 116.00950000000012
+      }
+    },
+    "2": {
+      "name": "traversal-2hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 80.00055800000017,
+        "min": 77.20810000000347,
+        "max": 86.43080000000191,
+        "p50": 79.7832999999955,
+        "p95": 82.58310000000347
+      }
+    },
+    "3": {
+      "name": "traversal-3hop",
+      "unit": "ms",
+      "summary": {
+        "count": 100,
+        "mean": 80.13153799999927,
+        "min": 77.00780000000668,
+        "max": 89.96300000000338,
+        "p50": 79.78349999999045,
+        "p95": 83.21809999999823
+      }
+    }
+  },
+  "pointLookup": {
+    "name": "point-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 79.904249000001,
+      "min": 77.19830000001821,
+      "max": 86.49270000000251,
+      "p50": 79.53549999999814,
+      "p95": 83.03620000000228
+    }
+  },
+  "filteredLookup": {
+    "name": "filtered-lookup",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 79.74760100000043,
+      "min": 77.24229999998352,
+      "max": 86.28150000001187,
+      "p50": 79.17209999999614,
+      "p95": 83.50860000000102
+    }
+  },
+  "aggregation": {
+    "name": "aggregation-by-region",
+    "unit": "ms",
+    "summary": {
+      "count": 100,
+      "mean": 81.86705799999821,
+      "min": 79.92689999999129,
+      "max": 93.94479999999749,
+      "p50": 81.40760000000591,
+      "p95": 84.02330000000075
+    }
+  },
+  "mixed": [
+    {
+      "concurrency": 1,
+      "sustainedOpsPerSecond": 12.471391271787915,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 10,
+      "sustainedOpsPerSecond": 116.70402904100904,
+      "readWriteMix": "80/20"
+    },
+    {
+      "concurrency": 40,
+      "sustainedOpsPerSecond": 445.326127232744,
+      "readWriteMix": "80/20"
+    }
+  ],
+  "footprint": {
+    "storedBytes": null,
+    "memoryBytes": null,
+    "note": "not observable — Memgraph Cloud trial console does not expose per-instance memory metrics via API"
+  }
+}
