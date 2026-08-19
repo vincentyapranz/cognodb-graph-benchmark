@@ -2,12 +2,14 @@ import { getPlatformConfig } from '../config/env.js';
 import type { GraphAdapter } from './types.js';
 import { createCognodbAdapter } from './cognodb.adapter.js';
 import { createNeo4jAdapter } from './neo4j.adapter.js';
+import { createMemgraphAdapter } from './memgraph.adapter.js';
 
 type Factory = () => GraphAdapter;
 
 const FACTORIES: Record<string, Factory> = {
   cognodb: createCognodbAdapter,
   neo4j: createNeo4jAdapter,
+  memgraph: createMemgraphAdapter,
 };
 
 export function getAdapter(key: string): GraphAdapter {
